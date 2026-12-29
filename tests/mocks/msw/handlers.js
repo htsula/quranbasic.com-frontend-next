@@ -1,4 +1,4 @@
-/* eslint-disable import/no-extraneous-dependencies */
+/* eslint-disable import/no-extraneous-dependencies, import/no-unresolved */
 /* eslint-disable @typescript-eslint/naming-convention */
 /* eslint-disable no-console */
 const { http, HttpResponse } = require('msw');

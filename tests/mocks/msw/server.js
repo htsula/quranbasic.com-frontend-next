@@ -1,4 +1,4 @@
-// eslint-disable-next-line import/no-extraneous-dependencies
+// eslint-disable-next-line import/no-extraneous-dependencies, import/no-unresolved
 const { setupServer } = require('msw/node');
 
 const { handlers } = require('./handlers.js');

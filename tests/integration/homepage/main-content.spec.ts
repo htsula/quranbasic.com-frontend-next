@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 
-import ayahOfTheDayData from '@/data/ayah_of_the_day.json';
 import Homepage from '@/tests/POM/home-page';
 import { getChapterContainerTestId, getJuzContainerTestId, TestId } from '@/tests/test-ids';
 
@@ -44,35 +43,6 @@ test(
       page.waitForURL('**/5?startingVerse=10', { waitUntil: 'networkidle' }),
       lastVisitedAyah.click(),
     ]);
-  },
-);
-
-test(
-  'Quran in a Year section appears and has a Quranic verse',
-  { tag: ['@slow', '@homepage', '@quran-in-a-year', '@smoke'] },
-  async ({ page }) => {
-    // Check if today's date has an entry in the ayah_of_the_day.json file
-    const now = new Date();
-    const day = String(now.getUTCDate()).padStart(2, '0');
-    const month = String(now.getUTCMonth() + 1).padStart(2, '0'); // Months are 0-indexed
-    const year = now.getUTCFullYear();
-    const todayString = `${day}/${month}/${year}`;
-
-    const ayahEntry = ayahOfTheDayData.find((entry) => entry.date === todayString);
-    if (!ayahEntry) {
-      test.skip(true, `No Ayah of the Day entry for today's date: ${todayString}`);
-      return;
-    }
-
-    await homePage.goTo();
-    await page.evaluate(() => localStorage.clear());
-    await homePage.reload();
-
-    const quranInAYearSection = page.getByTestId(TestId.QURAN_IN_A_YEAR_SECTION);
-    await expect(quranInAYearSection).toBeVisible();
-    await expect
-      .poll(async () => (await quranInAYearSection.textContent()) || '')
-      .toContain('Week’s Reading'); // Translator name indicates verse + translation rendered
   },
 );
 

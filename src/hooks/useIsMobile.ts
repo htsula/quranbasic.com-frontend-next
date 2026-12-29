@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 
 import { isMobile, isSmallMobile } from '@/utils/responsive';
 
@@ -7,39 +7,28 @@ export enum MobileSizeVariant {
   LARGE = 'large',
 }
 
+// Defined at module level so the reference is stable and we don't re-subscribe on every render
+const subscribe = (onStoreChange: () => void): (() => void) => {
+  window.addEventListener('resize', onStoreChange);
+  return () => window.removeEventListener('resize', onStoreChange);
+};
+
+const getServerSnapshot = (): boolean => false;
+
 /**
  * A hook that safely detects if the current viewport is mobile-sized.
- * Handles SSR by returning false on server and updating on client after hydration.
- * Also listens for window resize events to update the state.
+ * The server render and the hydration render both return false so that the markup matches,
+ * then React re-renders with the real value right after hydration. Renders that happen
+ * after hydration (e.g. client-side navigations) get the real value on the first render.
+ * Also listens for window resize events to update the value.
  *
  * @returns {boolean} True if the viewport is mobile-sized, false otherwise
  */
-const useIsMobile = (variant?: MobileSizeVariant): boolean => {
-  // Use a function for the initial state to correctly evaluate on client side
-  // during hydration, but safely handle SSR
-  const [isMobileView, setIsMobileView] = useState<boolean>(() => {
-    // During SSR, there is no window object
-    if (typeof window === 'undefined') return false;
-    // On client, immediately return the correct value
-    return variant === MobileSizeVariant.SMALL ? isSmallMobile() : isMobile();
-  });
-
-  useEffect(() => {
-    // This will run after hydration and update the state if needed
-    setIsMobileView(variant === MobileSizeVariant.SMALL ? isSmallMobile() : isMobile());
-
-    const handleResize = () => {
-      setIsMobileView(variant === MobileSizeVariant.SMALL ? isSmallMobile() : isMobile());
-    };
-
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [variant]);
-
-  return isMobileView;
-};
+const useIsMobile = (variant?: MobileSizeVariant): boolean =>
+  useSyncExternalStore(
+    subscribe,
+    variant === MobileSizeVariant.SMALL ? isSmallMobile : isMobile,
+    getServerSnapshot,
+  );
 
 export default useIsMobile;

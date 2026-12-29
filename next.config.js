@@ -153,16 +153,19 @@ const nextConfig = {
   // Send scanner URLs straight to the static 404 page. Otherwise they match
   // `[chapterId]` and each one writes an ISR 404 entry. `afterFiles` runs after
   // static/public files are matched, and no valid route contains a dot.
+  // The destination matches no page route (the deepest dynamic routes have 3
+  // segments), so it falls through to the static 404 page with a 404 status.
+  // Rewriting to `/404` itself serves that page with status 200 on Vercel.
   rewrites: async () => ({
     beforeFiles: [],
     afterFiles: [
       {
         source: '/:path((?!_next/|api/).*\\..*)',
-        destination: '/404',
+        destination: '/404/no/such/page',
       },
       {
         source: '/:path((?:wp-|wordpress|phpmyadmin|cgi-bin|vendor/).*)',
-        destination: '/404',
+        destination: '/404/no/such/page',
       },
     ],
     fallback: [],

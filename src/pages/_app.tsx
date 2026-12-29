@@ -63,7 +63,7 @@ function MyApp({ Component, pageProps }: { Component: any; pageProps: any }) {
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{
             __html: `window.__BUILD_INFO__ = {
-              date: "${process.env.NEXT_PUBLIC_BUILD_DATE || new Date().toISOString()}",
+              date: "${process.env.NEXT_PUBLIC_BUILD_DATE || ''}",
               hash: "${process.env.NEXT_PUBLIC_COMMIT_HASH || 'development'}",
               version: "${process.env.NEXT_PUBLIC_APP_VERSION || ''}",
               env: "${process.env.NEXT_PUBLIC_APP_ENV}"

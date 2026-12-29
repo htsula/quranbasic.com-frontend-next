@@ -38,7 +38,7 @@ const Link: React.FC<LinkProps> = ({
   onClick,
   shouldPassHref,
   isShallow = false,
-  shouldPrefetch = true,
+  shouldPrefetch = false,
   title,
   ariaLabel,
 }) => (

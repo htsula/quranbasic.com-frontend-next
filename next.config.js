@@ -150,6 +150,23 @@ const nextConfig = {
       permanent: true,
     },
   ],
+  // Send scanner URLs straight to the static 404 page. Otherwise they match
+  // `[chapterId]` and each one writes an ISR 404 entry. `afterFiles` runs after
+  // static/public files are matched, and no valid route contains a dot.
+  rewrites: async () => ({
+    beforeFiles: [],
+    afterFiles: [
+      {
+        source: '/:path((?!_next/|api/).*\\..*)',
+        destination: '/404',
+      },
+      {
+        source: '/:path((?:wp-|wordpress|phpmyadmin|cgi-bin|vendor/).*)',
+        destination: '/404',
+      },
+    ],
+    fallback: [],
+  }),
   compiler: {
     removeConsole: !isDev,
   },

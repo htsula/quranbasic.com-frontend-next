@@ -15,6 +15,7 @@ import {
   X_PROXY_SIGNATURE,
   X_PROXY_TIMESTAMP,
 } from '@/utils/headers';
+import { CACHEABLE_RESPONSE_HEADERS, isCacheableProxyRequest } from '@/utils/proxyCache';
 
 const ERROR_MESSAGES = {
   PROXY_ERROR: 'Proxy error',
@@ -83,7 +84,17 @@ const handleProxyReq = (proxyReq, req, res) => {
     return;
   }
 
-  attachCookies(proxyReq, req);
+  // Cacheable responses are shared between all users, so they must not depend on
+  // the caller's cookies. http-proxy copies the header by default, hence the removal.
+  if ((req as any).isCacheable) {
+    proxyReq.removeHeader('cookie');
+    // Always ask upstream for the full body: a 304 is not cacheable, so forwarding a
+    // browser revalidation would leave the CDN cache empty.
+    proxyReq.removeHeader('if-none-match');
+    proxyReq.removeHeader('if-modified-since');
+  } else {
+    attachCookies(proxyReq, req);
+  }
 
   if (QF_PUBLIC_API) {
     // Authenticated QF gateway: OAuth bearer token (fetched in the handler) + client id.
@@ -176,6 +187,10 @@ if (QF_PUBLIC_API) {
 }
 /* eslint-enable @typescript-eslint/naming-convention */
 
+const setCacheableHeaders = (res) => {
+  Object.entries(CACHEABLE_RESPONSE_HEADERS).forEach(([name, value]) => res.setHeader(name, value));
+};
+
 const apiProxy = createProxyMiddleware<NextApiRequest, NextApiResponse>({
   target: process.env.API_GATEWAY_URL,
   changeOrigin: true,
@@ -187,6 +202,22 @@ const apiProxy = createProxyMiddleware<NextApiRequest, NextApiResponse>({
     proxyReq: handleProxyReq,
 
     proxyRes: (proxyRes, req, res) => {
+      // handleProxyReq already answered (e.g. 403 for a foreign origin).
+      if (res.headersSent) return;
+
+      // http-proxy copies the upstream headers onto `res` after this event, so any
+      // header we want to control must also be removed from `proxyRes.headers`.
+      delete proxyRes.headers['cache-control'];
+      delete proxyRes.headers.pragma;
+      delete proxyRes.headers.expires;
+      delete proxyRes.headers['vercel-cdn-cache-control'];
+
+      if ((req as any).isCacheable && proxyRes.statusCode === 200) {
+        delete proxyRes.headers['set-cookie'];
+        setCacheableHeaders(res);
+        return;
+      }
+
       // Set cookies from the proxy response to the original response
       const proxyCookies = proxyRes.headers['set-cookie'];
       if (proxyCookies) {
@@ -251,6 +282,7 @@ const tryServeRelatedVerses = (req: NextApiRequest, res: NextApiResponse): boole
 
   // snake_case mirrors the upstream API; the client `fetcher` camelizes it.
   /* eslint-disable @typescript-eslint/naming-convention */
+  if (isCacheableProxyRequest(req.method, req.url)) setCacheableHeaders(res);
   res.status(200).json({
     related_verses: pageKeys.map((key) => {
       const [chapter, verse] = key.split(':').map(Number);
@@ -271,6 +303,8 @@ const tryServeRelatedVerses = (req: NextApiRequest, res: NextApiResponse): boole
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (tryServeRelatedVerses(req, res)) return;
+  // Decided before proxying because `pathRewrite` mutates `req.url`.
+  (req as any).isCacheable = isCacheableProxyRequest(req.method, req.url);
   if (QF_PUBLIC_API) {
     try {
       // Resolve a valid token before proxying so it's available synchronously

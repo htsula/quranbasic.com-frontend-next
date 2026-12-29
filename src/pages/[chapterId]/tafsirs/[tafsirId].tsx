@@ -32,10 +32,7 @@ import { getAllChaptersData, getChapterData } from '@/utils/chapter';
 import { logEvent } from '@/utils/eventLogger';
 import { getLanguageAlternates, toLocalizedNumber } from '@/utils/locale';
 import { getCanonicalUrl, getVerseSelectedTafsirNavigationUrl } from '@/utils/navigation';
-import {
-  REVALIDATION_PERIOD_ON_ERROR_SECONDS,
-  ONE_WEEK_REVALIDATION_PERIOD_SECONDS,
-} from '@/utils/staticPageGeneration';
+import { REVALIDATION_PERIOD_ON_ERROR_SECONDS } from '@/utils/staticPageGeneration';
 import { isValidVerseKey } from '@/utils/validator';
 import { getVerseAndChapterNumbersFromKey } from '@/utils/verse';
 import { buildVersesResponse, buildStudyModeVerseUrl } from '@/utils/verseKeys';
@@ -170,7 +167,7 @@ export const getStaticProps: GetStaticProps = async ({ params, locale }) => {
         verse: verseData.verse,
         versesResponse,
       },
-      revalidate: ONE_WEEK_REVALIDATION_PERIOD_SECONDS,
+      revalidate: false, // Quran text never changes: generated on first request, then cached until the next deployment.
     };
   } catch (error) {
     logErrorToSentry(error, {
